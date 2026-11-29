@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- NO-CACHE HEADERS -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
     <title>Vehicle Maintenance Tracker</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -10,6 +16,30 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+    // 1. Unregister Service Workers & clear CacheStorage
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            for (let registration of registrations) {
+                registration.unregister();
+            }
+        });
+    }
+    if ('caches' in window) {
+        caches.keys().then(function(names) {
+            for (let name of names) caches.delete(name);
+        });
+    }
+
+    // 2. Force reload if loaded from back/forward disk cache
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted || (performance.navigation && performance.navigation.type === 2)) {
+            window.location.reload(true);
+        }
+    });
+    </script>
+
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -45,22 +75,25 @@
             <h1 class="text-xl font-bold text-slate-900 hidden sm:block">AutoTracker</h1>
         </div>
         
-        <div class="flex items-center gap-4 flex-1 justify-end">
+        <div class="flex items-center gap-3 sm:gap-4 flex-1 justify-end">
             <!-- Vehicle Selector -->
             <div class="relative flex items-center w-full max-w-xs">
                 <i class="fa-solid fa-car text-slate-400 absolute left-3"></i>
                 <select id="vehicleSelector" class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer">
                     <option value="" disabled selected>Select a vehicle...</option>
-                    <!-- Options populated via JS -->
                 </select>
                 <i class="fa-solid fa-chevron-down text-slate-400 absolute right-3 pointer-events-none text-xs"></i>
             </div>
 
-            <!-- GitHub Buttons -->
-            <button onclick="syncToGitHub()" class="bg-emerald-500 hover:bg-emerald-600 text-white p-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center" title="Sync to Cloud">
+            <!-- GitHub Sync Button -->
+            <button id="syncBtn" onclick="syncToGitHub()" class="relative bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1.5" title="Sync to Cloud">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span class="hidden md:inline text-xs font-semibold">Sync</span>
+                <span id="tokenStatusDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-blue-600 border-2 border-white rounded-full" title="GitHub Token Saved"></span>
             </button>
-            <button onclick="openGithubSettings()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 p-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center" title="GitHub Settings">
+
+            <!-- GitHub Settings Button -->
+            <button onclick="openGithubSettings()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 p-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center" title="GitHub Settings">
                 <i class="fa-solid fa-gear"></i>
             </button>
 
@@ -348,19 +381,36 @@
             </div>
             <form id="githubSettingsForm" class="p-5 space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">GitHub Token (Classic or Fine-grained)</label>
-                    <input type="password" id="ghToken" placeholder="ghp_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-slate-700">GitHub Personal Access Token</label>
+                        <span id="savedTokenBadge" class="hidden text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Saved in browser</span>
+                    </div>
+                    <input type="password" id="ghToken" autocomplete="off" placeholder="ghp_... or github_pat_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <p class="text-xs text-slate-400 mt-1">Stored locally in this browser only.</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Repository (owner/repo)</label>
-                    <input type="text" id="ghRepo" required placeholder="e.g., georgios-brn/vehicle-tracker" value="georgios-brn/vehicle-service.github.io" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Owner</label>
+                    <input type="text" id="ghOwner" required value="georgios-brn" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">File Path (HTML file)</label>
-                    <input type="text" id="ghPath" required placeholder="e.g., index.html" value="index.html" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Repository</label>
+                    <input type="text" id="ghRepo" required value="vehicle-service.github.io" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <div class="pt-2">
-                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-medium transition-colors">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">File Path</label>
+                        <input type="text" id="ghPath" required value="index.html" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Branch</label>
+                        <input type="text" id="ghBranch" required value="main" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="clearGithubToken()" id="clearTokenBtn" class="hidden bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors" title="Remove saved token">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    <button type="submit" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg font-medium transition-colors">
                         Save Settings
                     </button>
                 </div>
@@ -382,12 +432,6 @@
         </div>
     </div>
 
-    <!-- Loading Overlay -->
-    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-[100] flex-col gap-4">
-        <i class="fa-solid fa-circle-notch fa-spin text-4xl text-white"></i>
-        <p class="text-white font-medium" id="loadingText">Syncing with Cloud...</p>
-    </div>
-
     <!-- IN-FILE DATABASE (DO NOT REMOVE OR RENAME THE ID) -->
     <script id="persistent-data" type="application/json">
     {"vehicles":[],"activeVehicleId":null}
@@ -395,215 +439,289 @@
 
     <!-- JavaScript Application Logic -->
     <script>
+        // --- GITHUB SYNC CONFIGURATION (MATCHING WORKING SETUP) ---
+        const GH_CONFIG = {
+            owner: "georgios-brn",
+            repo: "vehicle-service.github.io",
+            filePath: "index.html",
+            branch: "main"
+        };
+
+        // --- SYNC TIMESTAMP METADATA (DO NOT DELETE) ---
+        const HTML_LAST_SAVED = "2026-11-29T00:00:00.000Z";
+
+        const GH_TOKEN_STORAGE_KEY = "gh_pat_token";
+        const GH_SETTINGS_STORAGE_KEY = "autoTrackerGithubSettings";
+        const TOKEN_MASK = "••••••••••••••••••••••••••••••••";
+
         // --- Data Structure & State ---
         let appData = {
             vehicles: [],
-            activeVehicleId: null
+            activeVehicleId: null,
+            lastSaved: null
         };
 
-        const GITHUB_CONFIG_KEY = 'autoTrackerGithubConfig';
-        let githubConfig = {
-            token: '',
-            repo: 'georgios-brn/vehicle-service.github.io',
-            path: 'index.html' // Points to itself
-        };
-
-        try {
-            const savedSettings = JSON.parse(localStorage.getItem(GITHUB_CONFIG_KEY));
-            if (savedSettings) githubConfig = { ...githubConfig, ...savedSettings };
-        } catch(e) {
-            console.warn("Could not load github settings.");
+        // Safe String -> Base64 conversion for mobile & desktop via FileReader API
+        function stringToBase64Mobile(str) {
+            return new Promise((resolve, reject) => {
+                const blob = new Blob([str], { type: 'text/html;charset=utf-8' });
+                const reader = new FileReader();
+                reader.onload = function() {
+                    const dataUrl = reader.result;
+                    const base64 = dataUrl.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
         }
 
-        // --- GitHub Utilities ---
-        function utf8_to_b64(str) { return window.btoa(unescape(encodeURIComponent(str))); }
-        function b64_to_utf8(str) { return decodeURIComponent(escape(window.atob(str))); }
-
-        function showLoading(text = "Syncing with Cloud...") {
-            document.getElementById('loadingText').textContent = text;
-            const overlay = document.getElementById('loadingOverlay');
-            overlay.classList.remove('hidden');
-            overlay.classList.add('flex');
+        function loadGithubSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(GH_SETTINGS_STORAGE_KEY));
+                if (saved && typeof saved === 'object') {
+                    if (saved.owner) GH_CONFIG.owner = saved.owner.trim();
+                    if (saved.repo) GH_CONFIG.repo = saved.repo.trim();
+                    if (saved.filePath) GH_CONFIG.filePath = saved.filePath.trim();
+                    if (saved.branch) GH_CONFIG.branch = saved.branch.trim();
+                }
+            } catch (e) {
+                console.warn("Could not load GitHub repo settings:", e);
+            }
+            updateTokenStatusIndicator();
         }
 
-        function hideLoading() {
-            const overlay = document.getElementById('loadingOverlay');
-            overlay.classList.add('hidden');
-            overlay.classList.remove('flex');
+        function getSavedToken() {
+            return (localStorage.getItem(GH_TOKEN_STORAGE_KEY) || "").trim();
+        }
+
+        function updateTokenStatusIndicator() {
+            const dot = document.getElementById('tokenStatusDot');
+            if (dot) {
+                if (getSavedToken()) {
+                    dot.classList.remove('hidden');
+                } else {
+                    dot.classList.add('hidden');
+                }
+            }
+        }
+
+        async function syncToGitHub() {
+            let token = getSavedToken();
+            if (!token) {
+                token = prompt("Εισάγετε το GitHub Personal Access Token σας:");
+                if (!token) return showToast("Η ακύρωση ολοκληρώθηκε: Απαιτείται token.", "error");
+                token = token.trim();
+                localStorage.setItem(GH_TOKEN_STORAGE_KEY, token);
+                updateTokenStatusIndicator();
+            }
+
+            const syncBtn = document.getElementById("syncBtn");
+            syncBtn.disabled = true;
+            syncBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span class="hidden md:inline text-xs font-semibold">Committing...</span>`;
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+            try {
+                // Update timestamp immediately before sending
+                appData.lastSaved = new Date().toISOString();
+
+                // Dynamic self-fetch to bypass browser/GitHub Pages cache
+                const fetchUrl = window.location.href.split('?')[0] + '?nocache=' + Date.now();
+                const response = await fetch(fetchUrl, { cache: "no-store", signal: controller.signal });
+                let currentHtml = await response.text();
+
+                // Embed current appData into <script id="persistent-data">
+                const payloadToEmbed = JSON.stringify({
+                    vehicles: appData.vehicles,
+                    activeVehicleId: appData.activeVehicleId
+                });
+
+                const dataRegex = /(<script id="persistent-data" type="application\/json">)[\s\S]*?(<\/script>)/i;
+                if (!dataRegex.test(currentHtml)) {
+                    throw new Error("Δεν βρέθηκε το <script id='persistent-data'> στο index.html.");
+                }
+
+                currentHtml = currentHtml.replace(dataRegex, `$1\n    ${payloadToEmbed}\n    $2`);
+
+                // Update HTML_LAST_SAVED timestamp inside the HTML for cross-device sync
+                currentHtml = currentHtml.replace(
+                    /const HTML_LAST_SAVED = .*?;/,
+                    `const HTML_LAST_SAVED = "${appData.lastSaved}";`
+                );
+
+                const contentEncoded = await stringToBase64Mobile(currentHtml);
+                const apiUrl = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.filePath}`;
+
+                let sha = null;
+                const getFileRes = await fetch(apiUrl, {
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Accept": "application/vnd.github.v3+json"
+                    },
+                    signal: controller.signal
+                });
+
+                if (getFileRes.ok) {
+                    const fileData = await getFileRes.json();
+                    sha = fileData.sha;
+                } else if (getFileRes.status === 401 || getFileRes.status === 403) {
+                    localStorage.removeItem(GH_TOKEN_STORAGE_KEY);
+                    updateTokenStatusIndicator();
+                    throw new Error("Άκυρο GitHub Token. Παρακαλώ ξαναδοκιμάστε.");
+                }
+
+                const commitRes = await fetch(apiUrl, {
+                    method: "PUT",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                        "Accept": "application/vnd.github.v3+json"
+                    },
+                    body: JSON.stringify({
+                        message: `Mobile Sync: ${new Date().toLocaleString('el-GR')}`,
+                        content: contentEncoded,
+                        sha: sha,
+                        branch: GH_CONFIG.branch
+                    }),
+                    signal: controller.signal
+                });
+
+                if (commitRes.ok) {
+                    saveData(false); // Save updated lastSaved timestamp locally
+                    showToast("✅ Επιτυχές Sync στο GitHub!", "success");
+                } else {
+                    const err = await commitRes.json();
+                    if (commitRes.status === 401 || commitRes.status === 403) {
+                        localStorage.removeItem(GH_TOKEN_STORAGE_KEY);
+                        updateTokenStatusIndicator();
+                    }
+                    showToast(`❌ Σφάλμα GitHub: ${err.message}`, "error");
+                }
+            } catch (error) {
+                console.error(error);
+                if (error.name === 'AbortError') {
+                    showToast("❌ Η σύνδεση έληξε (Timeout). Ελέγξτε το δίκτυο.", "error");
+                } else {
+                    showToast(`❌ ${error.message || 'Σφάλμα σύνδεσης.'}`, "error");
+                }
+            } finally {
+                clearTimeout(timeoutId);
+                syncBtn.disabled = false;
+                syncBtn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span class="hidden md:inline text-xs font-semibold">Sync</span><span id="tokenStatusDot" class="${getSavedToken() ? '' : 'hidden'} absolute -top-1 -right-1 w-2.5 h-2.5 bg-blue-600 border-2 border-white rounded-full" title="GitHub Token Saved"></span>`;
+            }
         }
 
         // --- Initialization ---
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
+            loadGithubSettings();
             setupEventListeners();
             const dateInput = document.getElementById('serviceDate');
             if (dateInput) dateInput.max = new Date().toISOString().split("T")[0];
             
             loadLocalData();
-            if (githubConfig.token) {
-                await loadFromGitHub();
-            }
         });
 
-        // --- Core Functions ---
+        // --- Core Data & Storage Functions (Matching index_house.html timestamp logic) ---
         function loadLocalData() {
             try {
                 const dataElement = document.getElementById('persistent-data');
-                const embeddedData = dataElement ? JSON.parse(dataElement.textContent) : null;
-                const storedData = localStorage.getItem('autoTrackerData');
-                
-                if (storedData) {
-                    appData = JSON.parse(storedData);
-                } else if (embeddedData && embeddedData.vehicles) {
-                    appData = embeddedData;
-                }
+                const embeddedData = dataElement ? JSON.parse(dataElement.textContent) : { vehicles: [], activeVehicleId: null };
+                const storedRaw = localStorage.getItem('autoTrackerData');
 
-                // === SELF-HEALING MECHANISM ===
-                if (!appData || typeof appData !== 'object') {
-                    appData = { vehicles: [], activeVehicleId: null };
-                }
-                if (!Array.isArray(appData.vehicles)) {
-                    appData.vehicles = [];
-                }
-                
-                // Fix corrupted vehicles
-                appData.vehicles.forEach(v => {
-                    if (!v.services || !Array.isArray(v.services)) v.services = [];
-                    if (!v.reminders || typeof v.reminders !== 'object') {
-                        v.reminders = { oilDate: '', oilMileage: null, kteoDate: '' };
+                const htmlSavedTime = (typeof HTML_LAST_SAVED !== 'undefined' && HTML_LAST_SAVED) ? new Date(HTML_LAST_SAVED).getTime() : 0;
+
+                if (storedRaw) {
+                    const parsed = JSON.parse(storedRaw);
+                    const localSavedTime = parsed.lastSaved ? new Date(parsed.lastSaved).getTime() : 0;
+
+                    if (localSavedTime >= htmlSavedTime) {
+                        appData.vehicles = Array.isArray(parsed.vehicles) ? parsed.vehicles : [];
+                        appData.activeVehicleId = parsed.activeVehicleId || null;
+                        appData.lastSaved = parsed.lastSaved || null;
+                    } else {
+                        // HTML is newer (e.g., synced from another device)
+                        appData.vehicles = Array.isArray(embeddedData.vehicles) ? embeddedData.vehicles : [];
+                        appData.activeVehicleId = embeddedData.activeVehicleId || null;
+                        appData.lastSaved = HTML_LAST_SAVED;
+                        setTimeout(() => saveData(false), 500);
                     }
-                });
-                // ===============================
+                } else {
+                    // First load on this device: use embedded HTML data
+                    appData.vehicles = Array.isArray(embeddedData.vehicles) ? embeddedData.vehicles : [];
+                    appData.activeVehicleId = embeddedData.activeVehicleId || null;
+                    appData.lastSaved = (typeof HTML_LAST_SAVED !== 'undefined' && HTML_LAST_SAVED) ? HTML_LAST_SAVED : null;
+                }
 
+                sanitizeAppData();
             } catch (e) {
                 console.error('Error parsing data, resetting to safe defaults.', e);
-                appData = { vehicles: [], activeVehicleId: null };
+                appData = { vehicles: [], activeVehicleId: null, lastSaved: null };
             }
             updateUI();
         }
 
-        function saveData() {
+        function sanitizeAppData() {
+            if (!appData || typeof appData !== 'object') {
+                appData = { vehicles: [], activeVehicleId: null, lastSaved: null };
+            }
+            if (!Array.isArray(appData.vehicles)) {
+                appData.vehicles = [];
+            }
+            appData.vehicles.forEach(v => {
+                if (!v.services || !Array.isArray(v.services)) v.services = [];
+                if (!v.reminders || typeof v.reminders !== 'object') {
+                    v.reminders = { oilDate: '', oilMileage: null, kteoDate: '' };
+                }
+            });
+            if (appData.vehicles.length > 0 && !appData.vehicles.some(v => v.id === appData.activeVehicleId)) {
+                appData.activeVehicleId = appData.vehicles[0].id;
+            }
+        }
+
+        function saveData(updateTimestamp = true) {
             try {
+                if (updateTimestamp || !appData.lastSaved) {
+                    appData.lastSaved = new Date().toISOString();
+                }
                 localStorage.setItem('autoTrackerData', JSON.stringify(appData));
             } catch (e) {
                 console.error("Local storage error:", e);
-                showAlert("Πρόβλημα Αποθήκευσης", "Η συσκευή σας εμποδίζει την τοπική αποθήκευση. Ελέγξτε αν έχετε γεμάτη μνήμη ή αν είστε σε αυστηρό Incognito mode.", "error");
+                showToast("Σφάλμα αποθήκευσης στο LocalStorage", "error");
             }
             updateUI();
         }
 
-        async function loadFromGitHub() {
-            if (!githubConfig.token) return;
-            showLoading("Loading latest data from GitHub...");
-            try {
-                const url = `https://api.github.com/repos/${githubConfig.repo}/contents/${githubConfig.path}?t=${Date.now()}`;
-                const response = await fetch(url, {
-                    headers: {
-                        'Authorization': `token ${githubConfig.token}`,
-                        'Accept': 'application/vnd.github.v3+json',
-                        'Cache-Control': 'no-cache'
-                    }
-                });
-
-                if (!response.ok) throw new Error(`GitHub API Error: ${response.status}`);
-                
-                const data = await response.json();
-                const htmlString = b64_to_utf8(data.content);
-                
-                // Extract JSON from the HTML string
-                const regex = /<script id="persistent-data" type="application\/json">([\s\S]*?)<\/script>/i;
-                const match = htmlString.match(regex);
-                
-                if (match && match[1]) {
-                    const parsed = JSON.parse(match[1].trim());
-                    appData = parsed;
-                    
-                    // Self-healing again after fetching remote
-                    if (!appData.vehicles) appData.vehicles = [];
-                    appData.vehicles.forEach(v => {
-                        if (!v.services) v.services = [];
-                        if (!v.reminders) v.reminders = { oilDate: '', oilMileage: null, kteoDate: '' };
-                    });
-                    
-                    localStorage.setItem('autoTrackerData', JSON.stringify(appData));
-                }
-                updateUI();
-            } catch (error) {
-                console.error(error);
-            } finally {
-                hideLoading();
-            }
-        }
-
-        async function syncToGitHub() {
-            if (!githubConfig.token) {
-                showAlert("Configuration Needed", "Please setup your GitHub config first (Gear Icon).", "warning");
-                openGithubSettings();
-                return;
-            }
-
-            showLoading("Saving data directly to HTML file...");
-            try {
-                const url = `https://api.github.com/repos/${githubConfig.repo}/contents/${githubConfig.path}`;
-                
-                // 1. Get current HTML file content and SHA
-                const getResponse = await fetch(`${url}?t=${Date.now()}`, {
-                    headers: {
-                        'Authorization': `token ${githubConfig.token}`,
-                        'Accept': 'application/vnd.github.v3+json',
-                        'Cache-Control': 'no-cache'
-                    }
-                });
-
-                if (!getResponse.ok) throw new Error(`Failed to fetch HTML: ${getResponse.status}`);
-                
-                const getData = await getResponse.json();
-                const sha = getData.sha;
-                const currentHtml = b64_to_utf8(getData.content);
-
-                // 2. Inject the updated JSON into the HTML string
-                const newJsonData = JSON.stringify(appData);
-                const regex = /(<script id="persistent-data" type="application\/json">)[\s\S]*?(<\/script>)/i;
-                
-                if (!regex.test(currentHtml)) {
-                    throw new Error("Could not find the data block (<script id='persistent-data'>) inside the HTML file on GitHub.");
-                }
-
-                const newHtml = currentHtml.replace(regex, `$1\n${newJsonData}\n$2`);
-
-                // 3. Encode back and PUT the entire HTML file
-                const contentB64 = utf8_to_b64(newHtml);
-
-                const body = {
-                    message: `Auto-sync data into HTML ${new Date().toISOString()}`,
-                    content: contentB64,
-                    sha: sha
-                };
-
-                const putResponse = await fetch(url, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `token ${githubConfig.token}`,
-                        'Accept': 'application/vnd.github.v3+json'
-                    },
-                    body: JSON.stringify(body)
-                });
-
-                if (!putResponse.ok) throw new Error(`GitHub API Error: ${putResponse.status}`);
-                
-                showAlert("Success", "Data successfully saved directly inside the HTML on GitHub!", "success");
-            } catch (error) {
-                console.error(error);
-                showAlert("Sync Error", error.message || "Failed to save to GitHub.", "error");
-            } finally {
-                hideLoading();
-            }
-        }
-
         function openGithubSettings() {
-            document.getElementById('ghToken').value = githubConfig.token || '';
-            document.getElementById('ghRepo').value = githubConfig.repo || 'georgios-brn/vehicle-service.github.io';
-            document.getElementById('ghPath').value = githubConfig.path || 'index.html';
+            const tokenInput = document.getElementById('ghToken');
+            const badge = document.getElementById('savedTokenBadge');
+            const clearBtn = document.getElementById('clearTokenBtn');
+
+            if (getSavedToken()) {
+                tokenInput.value = TOKEN_MASK;
+                badge.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+            } else {
+                tokenInput.value = '';
+                badge.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+
+            document.getElementById('ghOwner').value = GH_CONFIG.owner;
+            document.getElementById('ghRepo').value = GH_CONFIG.repo;
+            document.getElementById('ghPath').value = GH_CONFIG.filePath;
+            document.getElementById('ghBranch').value = GH_CONFIG.branch;
             toggleModal('githubSettingsModal');
+        }
+
+        function clearGithubToken() {
+            localStorage.removeItem(GH_TOKEN_STORAGE_KEY);
+            updateTokenStatusIndicator();
+            document.getElementById('ghToken').value = '';
+            document.getElementById('savedTokenBadge').classList.add('hidden');
+            document.getElementById('clearTokenBtn').classList.add('hidden');
+            showToast("Το GitHub Token αφαιρέθηκε.", "info");
         }
 
         function updateUI() {
@@ -646,7 +764,6 @@
             document.getElementById('dashboardTitle').textContent = `${vehicle.make} ${vehicle.model}`;
             document.getElementById('dashboardSubtitle').textContent = `License Plate: ${vehicle.plate} | VIN: ${vehicle.vin || 'Not Set'}`;
 
-            // Safety check for services array
             const servicesArray = vehicle.services || [];
             const totalCost = servicesArray.reduce((sum, service) => sum + (parseFloat(service.cost) || 0), 0);
             document.getElementById('totalCostDisplay').textContent = `€${totalCost.toFixed(2)}`;
@@ -762,20 +879,40 @@
 
         // --- Actions & Event Listeners ---
         function setupEventListeners() {
+            const tokenInput = document.getElementById('ghToken');
+            tokenInput.addEventListener('focus', () => {
+                if (tokenInput.value === TOKEN_MASK) {
+                    tokenInput.value = '';
+                }
+            });
+            tokenInput.addEventListener('blur', () => {
+                if (tokenInput.value === '' && getSavedToken()) {
+                    tokenInput.value = TOKEN_MASK;
+                }
+            });
+
             document.getElementById('githubSettingsForm').addEventListener('submit', (e) => {
                 e.preventDefault();
-                githubConfig.token = document.getElementById('ghToken').value.trim();
-                githubConfig.repo = document.getElementById('ghRepo').value.trim() || 'georgios-brn/vehicle-service.github.io';
-                githubConfig.path = document.getElementById('ghPath').value.trim() || 'index.html';
-                
-                localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(githubConfig));
+                const enteredToken = document.getElementById('ghToken').value.trim();
+
+                if (enteredToken && enteredToken !== TOKEN_MASK) {
+                    localStorage.setItem(GH_TOKEN_STORAGE_KEY, enteredToken);
+                }
+
+                GH_CONFIG.owner = document.getElementById('ghOwner').value.trim() || "georgios-brn";
+                GH_CONFIG.repo = document.getElementById('ghRepo').value.trim() || "vehicle-service.github.io";
+                GH_CONFIG.filePath = document.getElementById('ghPath').value.trim() || "index.html";
+                GH_CONFIG.branch = document.getElementById('ghBranch').value.trim() || "main";
+
+                localStorage.setItem(GH_SETTINGS_STORAGE_KEY, JSON.stringify(GH_CONFIG));
+                updateTokenStatusIndicator();
                 toggleModal('githubSettingsModal');
-                showAlert('Success', 'GitHub configuration saved! You can now Sync to Cloud.', 'success');
+                showToast("Οι ρυθμίσεις GitHub αποθηκεύτηκαν!", "success");
             });
 
             document.getElementById('vehicleSelector').addEventListener('change', (e) => {
                 appData.activeVehicleId = e.target.value;
-                saveData();
+                saveData(true);
             });
 
             document.getElementById('editVehicleForm').addEventListener('submit', (e) => {
@@ -799,9 +936,9 @@
                         appData.vehicles[vehicleIndex].model = model;
                         appData.vehicles[vehicleIndex].plate = plate;
                         appData.vehicles[vehicleIndex].vin = vin;
-                        saveData();
+                        saveData(true);
                         toggleModal('editVehicleModal');
-                        showAlert('Επιτυχία', 'Τα στοιχεία ενημερώθηκαν.', 'success');
+                        showToast('Τα στοιχεία ενημερώθηκαν.', 'success');
                     }
                 } catch(err) {
                     console.error(err);
@@ -839,10 +976,10 @@
                     appData.vehicles.push(newVehicle);
                     appData.activeVehicleId = newVehicle.id;
                     
-                    saveData();
+                    saveData(true);
                     toggleModal('addVehicleModal');
                     e.target.reset();
-                    showAlert('Επιτυχία', 'Το όχημα προστέθηκε!', 'success');
+                    showToast('Το όχημα προστέθηκε!', 'success');
                 } catch(err) {
                     console.error(err);
                     showAlert('Σφάλμα', 'Προέκυψε σφάλμα προσθήκης: ' + err.message, 'error');
@@ -876,7 +1013,7 @@
                         if(!appData.vehicles[vehicleIndex].services) appData.vehicles[vehicleIndex].services = [];
                         
                         appData.vehicles[vehicleIndex].services.push(newService);
-                        saveData();
+                        saveData(true);
                         e.target.reset();
                         
                         const btn = e.target.querySelector('button[type="submit"]');
@@ -910,8 +1047,8 @@
                             oilMileage: oilMileage ? parseInt(oilMileage) : null,
                             kteoDate
                         };
-                        saveData();
-                        showAlert('Επιτυχία', 'Οι υπενθυμίσεις ενημερώθηκαν!', 'success');
+                        saveData(true);
+                        showToast('Οι υπενθυμίσεις ενημερώθηκαν!', 'success');
                     }
                 } catch(err) {
                     console.error(err);
@@ -926,7 +1063,7 @@
                 const vehicleIndex = appData.vehicles.findIndex(v => v.id === appData.activeVehicleId);
                 if (vehicleIndex > -1) {
                     appData.vehicles[vehicleIndex].services = appData.vehicles[vehicleIndex].services.filter(s => s.id !== serviceId);
-                    saveData();
+                    saveData(true);
                 }
             });
         }
@@ -936,7 +1073,7 @@
             customConfirm("Διαγραφή Οχήματος", "Είστε σίγουροι; Θα χαθεί όλο το ιστορικό του οχήματος.", () => {
                 appData.vehicles = appData.vehicles.filter(v => v.id !== appData.activeVehicleId);
                 appData.activeVehicleId = appData.vehicles.length > 0 ? appData.vehicles[0].id : null;
-                saveData();
+                saveData(true);
             });
         }
 
@@ -950,6 +1087,45 @@
                 document.getElementById('editVin').value = vehicle.vin || '';
                 toggleModal('editVehicleModal');
             }
+        }
+
+        // --- Toast Notification (Matching index_house.html) ---
+        function showToast(message, type = 'info') {
+            let container = document.getElementById('toastContainer');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toastContainer';
+                container.className = 'fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-sm w-full px-4';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
+            const iconClass = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info');
+
+            toast.className = `${bgClass} shadow-xl rounded-xl p-3 flex items-center space-x-3 text-xs font-semibold transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto border border-white/10`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass} text-base flex-shrink-0"></i>
+                <span class="flex-grow leading-tight">${message}</span>
+                <button class="opacity-75 hover:opacity-100 ml-2 text-sm p-1 leading-none">&times;</button>
+            `;
+
+            toast.querySelector('button').onclick = () => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => toast.remove(), 300);
+            };
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-4');
+            });
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.classList.add('opacity-0', 'translate-y-4');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 3500);
         }
 
         // --- Utilities & Modals ---
@@ -1109,7 +1285,6 @@
             div.textContent = str;
             return div.innerHTML;
         }
-
     </script>
 </body>
 </html>
