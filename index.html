@@ -139,13 +139,16 @@
             </div>
 
             <!-- Tabs Navigation -->
-            <div class="border-b border-slate-200 mt-2 mb-4">
-                <nav class="-mb-px flex space-x-8">
+            <div class="border-b border-slate-200 mt-2 mb-4 overflow-x-auto">
+                <nav class="-mb-px flex space-x-6 sm:space-x-8">
                     <button onclick="switchTab('service')" id="tab-btn-service" class="border-blue-500 text-blue-600 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2">
                         <i class="fa-solid fa-wrench"></i> Service & Stats
                     </button>
                     <button onclick="switchTab('reminders')" id="tab-btn-reminders" class="border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors">
                         <i class="fa-solid fa-bell"></i> Reminders
+                    </button>
+                    <button onclick="switchTab('stats')" id="tab-btn-stats" class="border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-chart-column"></i> Statistics
                     </button>
                 </nav>
             </div>
@@ -293,6 +296,159 @@
                             Save Reminders
                         </button>
                     </form>
+                </div>
+            </div>
+
+            <!-- TAB 3: STATISTICS -->
+            <div id="tab-content-stats" class="hidden space-y-6">
+                <!-- Scope Toggle Bar -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <div class="bg-blue-100 text-blue-600 p-2 rounded-lg">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Vehicle Statistics</h3>
+                            <p id="statsScopeSubtitle" class="text-xs text-slate-500">Fleet overview across all registered vehicles</p>
+                        </div>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                        <button type="button" onclick="setStatsScope('all')" id="stats-scope-all" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-900 shadow-sm">
+                            All Cars
+                        </button>
+                        <button type="button" onclick="setStatsScope('current')" id="stats-scope-current" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-500 hover:text-slate-800">
+                            Selected Car
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Spent</h4>
+                            <div class="bg-emerald-100 text-emerald-600 p-2 rounded-lg"><i class="fa-solid fa-euro-sign"></i></div>
+                        </div>
+                        <div class="mt-auto">
+                            <div id="statsTotalSpent" class="text-2xl sm:text-3xl font-bold text-slate-900">€0.00</div>
+                            <p id="statsTotalSpentSub" class="text-xs text-slate-500 mt-1">Across 0 vehicles</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Service Visits</h4>
+                            <div class="bg-blue-100 text-blue-600 p-2 rounded-lg"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                        </div>
+                        <div class="mt-auto">
+                            <div id="statsTotalServices" class="text-2xl sm:text-3xl font-bold text-slate-900">0</div>
+                            <p id="statsAvgCostSub" class="text-xs text-slate-500 mt-1">Avg: €0.00 / service</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 id="statsThisYearLabel" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">This Year</h4>
+                            <div class="bg-indigo-100 text-indigo-600 p-2 rounded-lg"><i class="fa-solid fa-calendar-days"></i></div>
+                        </div>
+                        <div class="mt-auto">
+                            <div id="statsThisYearSpent" class="text-2xl sm:text-3xl font-bold text-slate-900">€0.00</div>
+                            <p id="statsThisYearSub" class="text-xs text-slate-500 mt-1">0 services this year</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Highest Expense</h4>
+                            <div class="bg-amber-100 text-amber-600 p-2 rounded-lg"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                        </div>
+                        <div class="mt-auto">
+                            <div id="statsHighestCost" class="text-2xl sm:text-3xl font-bold text-slate-900">—</div>
+                            <p id="statsHighestSub" class="text-xs text-slate-500 mt-1 truncate">No services logged</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Spending Timeline -->
+                    <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-chart-bar text-blue-500"></i> Spending Timeline
+                                </h4>
+                                <p id="statsTimelineSub" class="text-xs text-slate-500 mt-0.5">Last 12 months maintenance expenditure</p>
+                            </div>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+                                <button type="button" onclick="setStatsTimelineMode('monthly')" id="stats-tl-monthly" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors bg-white text-slate-900 shadow-sm">
+                                    12 Months
+                                </button>
+                                <button type="button" onclick="setStatsTimelineMode('yearly')" id="stats-tl-yearly" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors text-slate-500 hover:text-slate-800">
+                                    By Year
+                                </button>
+                            </div>
+                        </div>
+                        <div id="statsTimelineChart" class="flex-1 min-h-[210px] flex items-end justify-center">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Cost Share / Vehicle Breakdown -->
+                    <div class="lg:col-span-1 bg-white p-5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                        <h4 id="statsBreakdownTitle" class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-car-side text-emerald-500"></i> Cost by Car
+                        </h4>
+                        <p id="statsBreakdownSub" class="text-xs text-slate-500 mb-5">Share of total maintenance spending</p>
+                        <div id="statsBreakdownContent" class="space-y-4 flex-1">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison Table & Top Expenses -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- All Cars Comparison Table -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-table-list text-slate-500"></i> All Cars Summary
+                                </h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Click any car to switch to it</p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                                        <th class="p-4 font-semibold">Vehicle</th>
+                                        <th class="p-4 font-semibold text-center">Services</th>
+                                        <th class="p-4 font-semibold text-right">Total</th>
+                                        <th class="p-4 font-semibold text-right">Avg</th>
+                                        <th class="p-4 font-semibold">Last Service</th>
+                                        <th class="p-4 font-semibold">Reminders</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="statsFleetTableBody" class="text-sm text-slate-700 divide-y divide-slate-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Top Expenses -->
+                    <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="p-5 sm:p-6 border-b border-slate-100">
+                            <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-ranking-star text-amber-500"></i> Top Expenses
+                            </h4>
+                            <p id="statsTopExpensesSub" class="text-xs text-slate-500 mt-0.5">Highest cost service items</p>
+                        </div>
+                        <div id="statsTopExpensesList" class="p-5 space-y-3 flex-1">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -460,6 +616,8 @@
             activeVehicleId: null,
             lastSaved: null
         };
+        let statsScope = 'all'; // 'all' | 'current'
+        let statsTimelineMode = 'monthly'; // 'monthly' | 'yearly'
 
         // Safe String -> Base64 conversion for mobile & desktop via FileReader API
         function stringToBase64Mobile(str) {
@@ -776,24 +934,23 @@
             document.getElementById('remindKteoDate').value = rem.kteoDate || '';
 
             renderServiceHistory(vehicle);
+            renderStatistics();
+        }
+
+        function getReminderStatus(dateStr) {
+            if (!dateStr) return { status: 'none', label: 'Not Set', bg: 'bg-white', border: 'border-slate-100', text: 'text-slate-900', badge: 'bg-slate-100 text-slate-500' };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const targetDate = parseLocalDate(dateStr);
+            if (!targetDate) return { status: 'none', label: 'Not Set', bg: 'bg-white', border: 'border-slate-100', text: 'text-slate-900', badge: 'bg-slate-100 text-slate-500' };
+
+            const diffDays = Math.ceil((targetDate - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return { status: 'overdue', label: 'Overdue', bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700', badge: 'bg-red-100 text-red-700' };
+            if (diffDays <= 30) return { status: 'upcoming', label: 'Due Soon', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', badge: 'bg-amber-100 text-amber-700' };
+            return { status: 'good', label: 'Valid', bg: 'bg-white', border: 'border-slate-100', text: 'text-slate-900', badge: 'bg-emerald-100 text-emerald-700' };
         }
 
         function renderReminders(vehicle) {
-            const today = new Date();
-            today.setHours(0,0,0,0);
-            const warningDays = 30;
-
-            const getStatus = (dateStr) => {
-                if (!dateStr) return { status: 'none', bg: 'bg-white', border: 'border-slate-100', text: 'text-slate-900' };
-                const targetDate = new Date(dateStr);
-                const diffTime = targetDate - today;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-                if (diffDays < 0) return { status: 'overdue', bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700' };
-                if (diffDays <= warningDays) return { status: 'upcoming', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700' };
-                return { status: 'good', bg: 'bg-white', border: 'border-slate-100', text: 'text-slate-900' };
-            };
-
             const rem = vehicle.reminders || {};
 
             const oilDateDisplay = document.getElementById('oilDateDisplay');
@@ -802,7 +959,7 @@
             
             if (rem.oilDate) {
                 oilDateDisplay.textContent = formatDate(rem.oilDate);
-                const style = getStatus(rem.oilDate);
+                const style = getReminderStatus(rem.oilDate);
                 applyCardStyle(oilCard, oilDateDisplay, style);
             } else {
                 oilDateDisplay.textContent = 'Not Set';
@@ -821,7 +978,7 @@
 
             if (rem.kteoDate) {
                 kteoDateDisplay.textContent = formatDate(rem.kteoDate);
-                const style = getStatus(rem.kteoDate);
+                const style = getReminderStatus(rem.kteoDate);
                 applyCardStyle(kteoCard, kteoDateDisplay, style);
                 
                 if(style.status === 'overdue') kteoStatus.textContent = 'Action Required: Overdue!';
@@ -1245,33 +1402,400 @@
             }, 300);
         }
 
+        // --- Statistics Functions ---
+        function setStatsScope(scope) {
+            statsScope = scope === 'current' ? 'current' : 'all';
+            renderStatistics();
+        }
+
+        function setStatsTimelineMode(mode) {
+            statsTimelineMode = mode === 'yearly' ? 'yearly' : 'monthly';
+            renderStatistics();
+        }
+
+        function selectVehicleFromStats(vehicleId) {
+            if (!vehicleId || vehicleId === appData.activeVehicleId) return;
+            appData.activeVehicleId = vehicleId;
+            saveData(true);
+        }
+
+        function updateToggleButtons(activeId, inactiveId) {
+            const activeBtn = document.getElementById(activeId);
+            const inactiveBtn = document.getElementById(inactiveId);
+            if (!activeBtn || !inactiveBtn) return;
+
+            activeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-900 shadow-sm';
+            inactiveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-500 hover:text-slate-800';
+        }
+
+        function renderStatistics() {
+            const vehicles = appData.vehicles || [];
+            const activeVehicle = vehicles.find(v => v.id === appData.activeVehicleId);
+            if (!activeVehicle || vehicles.length === 0) return;
+
+            updateToggleButtons(
+                statsScope === 'all' ? 'stats-scope-all' : 'stats-scope-current',
+                statsScope === 'all' ? 'stats-scope-current' : 'stats-scope-all'
+            );
+
+            const scopeCurrentBtn = document.getElementById('stats-scope-current');
+            if (scopeCurrentBtn) {
+                scopeCurrentBtn.textContent = `${activeVehicle.make} ${activeVehicle.model}`;
+            }
+
+            const scopeSubtitle = document.getElementById('statsScopeSubtitle');
+            if (scopeSubtitle) {
+                scopeSubtitle.textContent = statsScope === 'all'
+                    ? `Fleet overview across ${vehicles.length} vehicle${vehicles.length === 1 ? '' : 's'}`
+                    : `Detailed stats for ${activeVehicle.make} ${activeVehicle.model} (${activeVehicle.plate})`;
+            }
+
+            const scopedVehicles = statsScope === 'all' ? vehicles : [activeVehicle];
+            const scopedServices = [];
+            scopedVehicles.forEach(v => {
+                (v.services || []).forEach(s => {
+                    scopedServices.push({
+                        ...s,
+                        costNum: parseFloat(s.cost) || 0,
+                        vehicle: v
+                    });
+                });
+            });
+
+            const totalSpent = scopedServices.reduce((sum, s) => sum + s.costNum, 0);
+            const totalCount = scopedServices.length;
+            const avgCost = totalCount > 0 ? totalSpent / totalCount : 0;
+
+            const currentYear = String(new Date().getFullYear());
+            const thisYearServices = scopedServices.filter(s => s.date && s.date.startsWith(currentYear + '-'));
+            const thisYearSpent = thisYearServices.reduce((sum, s) => sum + s.costNum, 0);
+
+            const highestService = scopedServices.reduce((max, s) => (!max || s.costNum > max.costNum) ? s : max, null);
+
+            document.getElementById('statsTotalSpent').textContent = `€${totalSpent.toFixed(2)}`;
+            document.getElementById('statsTotalSpentSub').textContent = statsScope === 'all'
+                ? `Across ${vehicles.length} vehicle${vehicles.length === 1 ? '' : 's'}`
+                : `${activeVehicle.plate}`;
+
+            document.getElementById('statsTotalServices').textContent = totalCount;
+            document.getElementById('statsAvgCostSub').textContent = `Avg: €${avgCost.toFixed(2)} / service`;
+
+            document.getElementById('statsThisYearLabel').textContent = `Spent in ${currentYear}`;
+            document.getElementById('statsThisYearSpent').textContent = `€${thisYearSpent.toFixed(2)}`;
+            document.getElementById('statsThisYearSub').textContent = `${thisYearServices.length} service${thisYearServices.length === 1 ? '' : 's'} this year`;
+
+            if (highestService) {
+                document.getElementById('statsHighestCost').textContent = `€${highestService.costNum.toFixed(2)}`;
+                const carLabel = statsScope === 'all' ? `${highestService.vehicle.make} ${highestService.vehicle.model} · ` : '';
+                document.getElementById('statsHighestSub').textContent = `${carLabel}${highestService.task}`;
+                document.getElementById('statsHighestSub').title = `${carLabel}${highestService.task} (${formatDate(highestService.date)})`;
+            } else {
+                document.getElementById('statsHighestCost').textContent = '—';
+                document.getElementById('statsHighestSub').textContent = 'No services logged';
+                document.getElementById('statsHighestSub').title = '';
+            }
+
+            renderStatsTimeline(scopedServices);
+            renderStatsBreakdown(scopedVehicles, activeVehicle, scopedServices, totalSpent);
+            renderStatsFleetTable(vehicles, activeVehicle);
+            renderStatsTopExpenses(scopedServices);
+        }
+
+        function renderStatsTimeline(scopedServices) {
+            const container = document.getElementById('statsTimelineChart');
+            const sub = document.getElementById('statsTimelineSub');
+            const monthlyBtn = document.getElementById('stats-tl-monthly');
+            const yearlyBtn = document.getElementById('stats-tl-yearly');
+
+            if (monthlyBtn && yearlyBtn) {
+                const activeCls = 'px-2.5 py-1 rounded-md text-xs font-medium transition-colors bg-white text-slate-900 shadow-sm';
+                const inactiveCls = 'px-2.5 py-1 rounded-md text-xs font-medium transition-colors text-slate-500 hover:text-slate-800';
+                monthlyBtn.className = statsTimelineMode === 'monthly' ? activeCls : inactiveCls;
+                yearlyBtn.className = statsTimelineMode === 'yearly' ? activeCls : inactiveCls;
+            }
+
+            if (scopedServices.length === 0) {
+                sub.textContent = statsTimelineMode === 'monthly' ? 'Last 12 months maintenance expenditure' : 'Annual maintenance expenditure';
+                container.innerHTML = `
+                    <div class="w-full py-10 flex flex-col items-center justify-center text-center text-slate-400">
+                        <i class="fa-solid fa-chart-simple text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-medium text-slate-500">No service data to chart yet</p>
+                        <p class="text-xs mt-1">Log a service to see spending trends over time.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let buckets = [];
+            if (statsTimelineMode === 'monthly') {
+                sub.textContent = 'Last 12 months maintenance expenditure';
+                const now = new Date();
+                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const map = {};
+
+                for (let i = 11; i >= 0; i--) {
+                    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    const label = monthNames[d.getMonth()];
+                    const fullLabel = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+                    const showYear = i === 11 || d.getMonth() === 0;
+                    const entry = { key, label, subLabel: showYear ? String(d.getFullYear()) : '', fullLabel, total: 0, count: 0 };
+                    map[key] = entry;
+                    buckets.push(entry);
+                }
+
+                scopedServices.forEach(s => {
+                    if (!s.date) return;
+                    const key = s.date.slice(0, 7);
+                    if (map[key]) {
+                        map[key].total += s.costNum;
+                        map[key].count += 1;
+                    }
+                });
+            } else {
+                sub.textContent = 'Annual maintenance expenditure';
+                const yearMap = {};
+                scopedServices.forEach(s => {
+                    if (!s.date) return;
+                    const year = s.date.slice(0, 4);
+                    if (!yearMap[year]) {
+                        yearMap[year] = { key: year, label: year, subLabel: '', fullLabel: year, total: 0, count: 0 };
+                    }
+                    yearMap[year].total += s.costNum;
+                    yearMap[year].count += 1;
+                });
+                buckets = Object.values(yearMap).sort((a, b) => a.key.localeCompare(b.key));
+            }
+
+            const maxVal = Math.max(...buckets.map(b => b.total), 0);
+            const colCount = statsTimelineMode === 'monthly' ? 12 : Math.min(Math.max(buckets.length, 1), 8);
+            const gridGapClass = statsTimelineMode === 'monthly' ? 'gap-1 sm:gap-2.5' : 'gap-3 sm:gap-5 max-w-xl mx-auto';
+
+            const barsHtml = buckets.map(b => {
+                const pct = maxVal > 0 ? Math.round((b.total / maxVal) * 100) : 0;
+                const barHeightStyle = b.total > 0 ? `height: ${Math.max(pct, 6)}%` : 'height: 4px';
+                const barColor = b.total > 0 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-slate-200';
+                const valueLabel = b.total > 0 ? `€${b.total >= 1000 ? (b.total / 1000).toFixed(1) + 'k' : Math.round(b.total)}` : '';
+                const tooltip = `${b.fullLabel}: €${b.total.toFixed(2)} (${b.count} service${b.count === 1 ? '' : 's'})`;
+
+                return `
+                    <div class="flex flex-col items-center justify-end group" title="${escapeHTML(tooltip)}">
+                        <div class="text-[10px] font-semibold text-slate-600 mb-1 h-4 flex items-end whitespace-nowrap">
+                            ${valueLabel}
+                        </div>
+                        <div class="w-full h-36 flex items-end justify-center">
+                            <div class="w-full max-w-[36px] ${barColor} rounded-t-md transition-all duration-300" style="${barHeightStyle}"></div>
+                        </div>
+                        <div class="mt-2 text-center leading-tight">
+                            <div class="text-[10px] sm:text-xs font-medium text-slate-600">${escapeHTML(b.label)}</div>
+                            <div class="text-[9px] text-slate-400 h-3">${escapeHTML(b.subLabel)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `<div class="w-full grid ${gridGapClass} items-end pt-2" style="grid-template-columns: repeat(${colCount}, minmax(0, 1fr));">${barsHtml}</div>`;
+        }
+
+        function renderStatsBreakdown(scopedVehicles, activeVehicle, scopedServices, totalSpent) {
+            const titleEl = document.getElementById('statsBreakdownTitle');
+            const subEl = document.getElementById('statsBreakdownSub');
+            const contentEl = document.getElementById('statsBreakdownContent');
+
+            if (statsScope === 'all') {
+                titleEl.innerHTML = `<i class="fa-solid fa-car-side text-emerald-500"></i> Cost by Car`;
+                subEl.textContent = 'Share of total maintenance spending';
+
+                const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-amber-500', 'bg-purple-500', 'bg-rose-500'];
+                const ranked = scopedVehicles
+                    .map(v => {
+                        const services = v.services || [];
+                        const cost = services.reduce((sum, s) => sum + (parseFloat(s.cost) || 0), 0);
+                        return { vehicle: v, cost, count: services.length };
+                    })
+                    .sort((a, b) => b.cost - a.cost);
+
+                contentEl.innerHTML = ranked.map((item, idx) => {
+                    const pct = totalSpent > 0 ? Math.round((item.cost / totalSpent) * 100) : 0;
+                    const barColor = colors[idx % colors.length];
+                    return `
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-sm">
+                                <div class="min-w-0 pr-2">
+                                    <span class="font-semibold text-slate-800 truncate block">${escapeHTML(item.vehicle.make)} ${escapeHTML(item.vehicle.model)}</span>
+                                    <span class="text-xs text-slate-400">${escapeHTML(item.vehicle.plate)} · ${item.count} service${item.count === 1 ? '' : 's'}</span>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="font-bold text-slate-900">€${item.cost.toFixed(2)}</div>
+                                    <div class="text-xs text-slate-400">${pct}%</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                titleEl.innerHTML = `<i class="fa-solid fa-gauge-high text-emerald-500"></i> Car Insights`;
+                subEl.textContent = `${activeVehicle.make} ${activeVehicle.model} (${activeVehicle.plate})`;
+
+                if (scopedServices.length === 0) {
+                    contentEl.innerHTML = `
+                        <div class="py-8 text-center text-slate-400">
+                            <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                            <p class="text-sm font-medium text-slate-500">No services recorded for this car</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const costs = scopedServices.map(s => s.costNum);
+                const minCost = Math.min(...costs);
+                const maxCost = Math.max(...costs);
+                const avgCost = totalSpent / scopedServices.length;
+                const sortedByDate = [...scopedServices].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                const latest = sortedByDate[0];
+
+                let daysSinceText = '—';
+                if (latest && latest.date) {
+                    const latestDate = parseLocalDate(latest.date);
+                    if (latestDate) {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const diffDays = Math.floor((today - latestDate) / (1000 * 60 * 60 * 24));
+                        daysSinceText = diffDays === 0 ? 'Today' : diffDays > 0 ? `${diffDays} day${diffDays === 1 ? '' : 's'} ago` : `In ${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? '' : 's'}`;
+                    }
+                }
+
+                const rows = [
+                    { label: 'Minimum Service Cost', value: `€${minCost.toFixed(2)}`, icon: 'fa-arrow-down', tone: 'text-emerald-600 bg-emerald-50' },
+                    { label: 'Average Service Cost', value: `€${avgCost.toFixed(2)}`, icon: 'fa-scale-balanced', tone: 'text-blue-600 bg-blue-50' },
+                    { label: 'Maximum Service Cost', value: `€${maxCost.toFixed(2)}`, icon: 'fa-arrow-up', tone: 'text-amber-600 bg-amber-50' },
+                    { label: 'Last Service', value: latest && latest.date ? `${formatDate(latest.date)} (${daysSinceText})` : '—', icon: 'fa-clock-rotate-left', tone: 'text-indigo-600 bg-indigo-50' }
+                ];
+
+                contentEl.innerHTML = rows.map(r => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg ${r.tone} flex items-center justify-center text-xs"><i class="fa-solid ${r.icon}"></i></span>
+                            <span class="text-xs font-medium text-slate-600">${r.label}</span>
+                        </div>
+                        <span class="text-sm font-bold text-slate-900">${escapeHTML(r.value)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderStatsFleetTable(vehicles, activeVehicle) {
+            const tbody = document.getElementById('statsFleetTableBody');
+            tbody.innerHTML = '';
+
+            vehicles.forEach(v => {
+                const services = v.services || [];
+                const total = services.reduce((sum, s) => sum + (parseFloat(s.cost) || 0), 0);
+                const avg = services.length > 0 ? total / services.length : 0;
+                const sorted = [...services].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                const lastDate = sorted.length > 0 && sorted[0].date ? formatDate(sorted[0].date) : '—';
+
+                const rem = v.reminders || {};
+                const oilStatus = getReminderStatus(rem.oilDate);
+                const kteoStatus = getReminderStatus(rem.kteoDate);
+
+                const isActive = activeVehicle && v.id === activeVehicle.id;
+                const tr = document.createElement('tr');
+                tr.className = `cursor-pointer transition-colors ${isActive ? 'bg-blue-50/60 hover:bg-blue-50' : 'hover:bg-slate-50'}`;
+                tr.addEventListener('click', () => selectVehicleFromStats(v.id));
+
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-900">${escapeHTML(v.make)} ${escapeHTML(v.model)}</span>
+                            ${isActive ? '<span class="text-[10px] font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Active</span>' : ''}
+                        </div>
+                        <div class="text-xs text-slate-400">${escapeHTML(v.plate)}</div>
+                    </td>
+                    <td class="p-4 text-center font-medium">${services.length}</td>
+                    <td class="p-4 text-right font-semibold text-slate-900">€${total.toFixed(2)}</td>
+                    <td class="p-4 text-right text-slate-500">€${avg.toFixed(2)}</td>
+                    <td class="p-4 whitespace-nowrap text-slate-600">${lastDate}</td>
+                    <td class="p-4">
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${oilStatus.badge}">Oil: ${oilStatus.label}</span>
+                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${kteoStatus.badge}">KTEO: ${kteoStatus.label}</span>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderStatsTopExpenses(scopedServices) {
+            const listEl = document.getElementById('statsTopExpensesList');
+            const subEl = document.getElementById('statsTopExpensesSub');
+            subEl.textContent = statsScope === 'all' ? 'Highest cost service items across all cars' : 'Highest cost items for selected car';
+
+            if (scopedServices.length === 0) {
+                listEl.innerHTML = `
+                    <div class="py-8 text-center text-slate-400">
+                        <i class="fa-regular fa-clipboard text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-medium text-slate-500">No expenses logged yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const topFive = [...scopedServices]
+                .sort((a, b) => b.costNum - a.costNum)
+                .slice(0, 5);
+
+            listEl.innerHTML = topFive.map((s, idx) => `
+                <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-slate-900 truncate" title="${escapeHTML(s.task)}">${escapeHTML(s.task)}</p>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                ${statsScope === 'all' ? `${escapeHTML(s.vehicle.make)} ${escapeHTML(s.vehicle.model)} · ` : ''}${formatDate(s.date)}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-sm font-bold text-slate-900 shrink-0">€${s.costNum.toFixed(2)}</span>
+                </div>
+            `).join('');
+        }
+
         function switchTab(tabId) {
-            const serviceContent = document.getElementById('tab-content-service');
-            const remindersContent = document.getElementById('tab-content-reminders');
-            const serviceBtn = document.getElementById('tab-btn-service');
-            const remindersBtn = document.getElementById('tab-btn-reminders');
-            
-            serviceContent.classList.add('hidden');
-            remindersContent.classList.add('hidden');
-            
+            const tabs = ['service', 'reminders', 'stats'];
             const inactiveClasses = ['border-transparent', 'text-slate-500', 'hover:text-slate-700', 'hover:border-slate-300'];
             const activeClasses = ['border-blue-500', 'text-blue-600'];
-            
-            serviceBtn.classList.remove(...activeClasses);
-            serviceBtn.classList.add(...inactiveClasses);
-            
-            remindersBtn.classList.remove(...activeClasses);
-            remindersBtn.classList.add(...inactiveClasses);
-            
-            if (tabId === 'service') {
-                serviceContent.classList.remove('hidden');
-                serviceBtn.classList.remove(...inactiveClasses);
-                serviceBtn.classList.add(...activeClasses);
-            } else if (tabId === 'reminders') {
-                remindersContent.classList.remove('hidden');
-                remindersBtn.classList.remove(...inactiveClasses);
-                remindersBtn.classList.add(...activeClasses);
+
+            tabs.forEach(id => {
+                const content = document.getElementById(`tab-content-${id}`);
+                const btn = document.getElementById(`tab-btn-${id}`);
+                if (!content || !btn) return;
+
+                if (id === tabId) {
+                    content.classList.remove('hidden');
+                    btn.classList.remove(...inactiveClasses);
+                    btn.classList.add(...activeClasses);
+                } else {
+                    content.classList.add('hidden');
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                }
+            });
+
+            if (tabId === 'stats') {
+                renderStatistics();
             }
+        }
+
+        function parseLocalDate(dateString) {
+            if (!dateString) return null;
+            const parts = dateString.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
         }
 
         function formatDate(dateString) {
